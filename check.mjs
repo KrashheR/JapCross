@@ -121,6 +121,29 @@ try {
     if (width === 390) {
       await btn("Подсказка").tap();
       await btn("Отменить").tap();
+      // Sample the outgoing board as well as the settled victory screen.
+      await page.evaluate(() => {
+        const initial = document.querySelector(".game").getBoundingClientRect();
+        window.layoutErrors = [];
+        function sample() {
+          const root = document.documentElement;
+          const rect = document.querySelector(".game")?.getBoundingClientRect();
+          if (
+            root.scrollHeight > innerHeight + 1 ||
+            root.scrollWidth > innerWidth + 1
+          )
+            window.layoutErrors.push("overflow during victory");
+          if (
+            rect &&
+            (rect.top !== initial.top ||
+              rect.left !== initial.left ||
+              rect.width !== initial.width)
+          )
+            window.layoutErrors.push("board shifted during victory");
+          if (!document.querySelector(".final")) requestAnimationFrame(sample);
+        }
+        sample();
+      });
       for (const [y, row] of data.entries()) {
         for (const group of row.matchAll(/#+/g)) {
           const box = await cell(y * 26 + group.index).boundingBox();
@@ -134,6 +157,7 @@ try {
       }
       await page.waitForSelector(".final", { timeout: 3000 });
       await page.waitForTimeout(4800);
+      assert.deepEqual(await page.evaluate(() => window.layoutErrors), []);
       await page.screenshot({ path: "test-results/final.png" });
       await btn("Открыть ещё раз").tap();
       await page.waitForSelector(".pixels");

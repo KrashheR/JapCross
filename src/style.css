@@ -193,7 +193,7 @@ h2 {
 .playing {
   background: #f7f4ee;
 }
-.playing .stage {
+.game-stage {
   padding: 0 8px;
 }
 .game {

@@ -115,7 +115,7 @@ function Victory({ instant }: { instant: boolean }) {
             animate={{ opacity: 1 }}
             transition={{ delay: 3.15, duration: 1.1 }}
           >
-            И мне очень нравится узнавать тебя всё больше
+            и мне очень нравится каждый день узнавать тебя все больше
           </motion.p>
         </motion.div>
         <motion.button
@@ -148,7 +148,7 @@ function App({ preview = false }: { preview?: boolean }) {
     <div className={"scene " + (done ? "rose" : playing ? "playing" : "")}>
       <AnimatePresence mode="wait">
         <motion.div
-          className="stage"
+          className={playing && !done ? "stage game-stage" : "stage"}
           key={done ? "end" : playing ? "game" : "intro"}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
