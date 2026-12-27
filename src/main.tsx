@@ -36,7 +36,7 @@ function Welcome({ start }: { start: () => void }) {
     <main className="paper welcome">
       <Frame />
       <img
-        src="./tea.png"
+        src="./tea.webp"
         alt="Бирюзовый чайник и запечатанный конверт"
         fetchPriority="high"
       />
