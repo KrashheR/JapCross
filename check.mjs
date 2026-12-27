@@ -1,0 +1,149 @@
+import { chromium, webkit } from "playwright";
+import { readFileSync, mkdirSync } from "node:fs";
+import assert from "node:assert/strict";
+const data = JSON.parse(readFileSync("src/puzzle.json", "utf8"));
+mkdirSync("test-results", { recursive: true });
+const b = await (process.env.SAFARI ? webkit : chromium).launch();
+try {
+  for (const [width, height] of [
+    [375, 667],
+    [390, 844],
+    [393, 852],
+    [430, 932],
+    [1280, 800],
+  ]) {
+    const page = await b.newPage({
+      viewport: { width, height },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text());
+    });
+    await page.goto(process.env.SITE || "http://localhost:5173");
+    const btn = (name) => page.getByRole("button", { name, exact: true });
+    const fit = () =>
+      page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          document.documentElement.scrollHeight <= innerHeight + 1,
+      );
+    await page.waitForTimeout(550);
+    assert(await fit());
+    await btn("Начать").tap();
+    await page.waitForTimeout(800);
+    const cell = (i) => page.locator(".cell").nth(i);
+    assert(await fit());
+    const last = await cell(675).boundingBox();
+    const progress = () =>
+      page.getByRole("progressbar").getAttribute("aria-valuenow");
+    assert.equal(await progress(), "0");
+    await cell(4).tap();
+    assert.equal(await progress(), "0");
+    await btn("Отменить").tap();
+    await btn("Крестик").tap();
+    const first = await cell(7 * 26).boundingBox();
+    await page.mouse.move(first.x + 4, first.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(first.x + first.width * 25.5, first.y + 4);
+    await page.mouse.up();
+    assert.equal(await progress(), "1");
+    await btn("Отменить").tap();
+    assert.equal(await progress(), "0");
+    await btn("Закрасить").tap();
+    await cell(7 * 26).tap();
+    assert.equal(await page.locator(".conflict").count(), 1);
+    await btn("Отменить").tap();
+    assert.equal(await page.locator(".conflict").count(), 0);
+    assert(last.x + last.width <= width && last.y + last.height <= height);
+    await btn("Увеличить").tap();
+    await page.waitForTimeout(150);
+    assert((await cell(0).boundingBox()).width >= 25.9);
+    await page.screenshot({ path: "test-results/zoom-" + width + ".png" });
+    await cell(13 * 26 + 13).tap();
+    assert.equal(await page.locator(".ink").count(), 1);
+    await btn("Отменить").tap();
+    const middle = await cell(13 * 26 + 13).boundingBox();
+    const edge = await page.locator(".left").boundingBox();
+    await page.mouse.move(middle.x + 12, middle.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(edge.x + 4, middle.y + 12, { steps: 5 });
+    await page.mouse.up();
+    const boxes = await page
+      .locator(".ink")
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().right));
+    assert(boxes.length > 1 && boxes.every((x) => x > edge.x + edge.width));
+    await btn("Отменить").tap();
+    await page.mouse.move(edge.x + 32, middle.y);
+    await page.mouse.down();
+    await page.mouse.move(edge.x + 100, middle.y);
+    await page.mouse.up();
+    assert.equal(await page.locator(".ink").count(), 0);
+    assert((await cell(13 * 26 + 13).boundingBox()).x > middle.x);
+    assert(await fit());
+    await btn("Всё поле").tap();
+    await page.waitForTimeout(250);
+    if (width === 375 && !process.env.SAFARI) {
+      const cdp = await page.context().newCDPSession(page);
+      const pinch = async (type, xs) =>
+        cdp.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: xs.map((x, id) => ({ x, y: 330, id })),
+        });
+      await pinch("touchStart", [180, 220]);
+      await pinch("touchMove", [130, 270]);
+      await pinch("touchEnd", []);
+      await page.waitForTimeout(300);
+      assert((await cell(0).boundingBox()).width > last.width);
+      assert.equal(await page.locator(".ink").count(), 0);
+      await btn("Всё поле").tap();
+      await page.waitForTimeout(300);
+    }
+    await btn("Крестик").tap();
+    const r = await cell(0).boundingBox();
+    await page.mouse.move(r.x + 4, r.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(r.x + r.width * 4.5, r.y + 4);
+    await page.mouse.up();
+    assert.equal(await page.locator(".cross").count(), 5);
+    await btn("Отменить").tap();
+    assert.equal(await page.locator(".cross").count(), 0);
+    await btn("Повторить").tap();
+    assert.equal(await page.locator(".cross").count(), 5);
+    await page.reload();
+    await btn("Продолжить").tap();
+    await page.waitForTimeout(800);
+    assert.equal(await page.locator(".cross").count(), 5);
+    await btn("Как играть").tap();
+    await btn("Понятно").tap();
+    if (width === 390) {
+      await btn("Подсказка").tap();
+      await btn("Отменить").tap();
+      for (const [y, row] of data.entries()) {
+        for (const group of row.matchAll(/#+/g)) {
+          const box = await cell(y * 26 + group.index).boundingBox();
+          const x = box.x + box.width / 2,
+            h = box.y + box.height / 2;
+          await page.mouse.move(x, h);
+          await page.mouse.down();
+          await page.mouse.move(x + (group[0].length - 1) * box.width, h);
+          await page.mouse.up();
+        }
+      }
+      await page.waitForSelector(".final", { timeout: 3000 });
+      await page.waitForTimeout(4800);
+      await page.screenshot({ path: "test-results/final.png" });
+      await btn("Открыть ещё раз").tap();
+      await page.waitForSelector(".pixels");
+      await page.reload();
+      await page.waitForSelector(".final");
+    }
+    assert.deepEqual(errors, []);
+    console.log(width, "OK");
+    await page.close();
+  }
+} finally {
+  await b.close();
+}
