@@ -24,19 +24,13 @@ npm run preview
 
 ## GitHub Pages
 
-1. Создайте пустой репозиторий на GitHub. Выберите нейтральное имя, например `JapCross`.
-2. В **Settings → Pages → Build and deployment → Source** выберите **GitHub Actions**. Если раздел недоступен до первой отправки, настройте его после неё и запустите workflow вручную.
-3. Подставьте свой адрес вместо `OWNER` и при необходимости замените имя проекта. Для первой отправки из этого каталога выполните
+[Открыть игру](https://krashher.github.io/JapCross/)
 
-```sh
-git add .
-git commit -m "Add Bonus Gift"
-git remote add origin https://github.com/OWNER/JapCross.git
-git push -u origin main
-```
+В Settings → Pages выбран режим Deploy from a branch, ветка gh-pages, каталог / (root). Исходники хранятся в main. После отправки изменений в main запустите команду из корня репозитория при настроенном доступе Git к origin.
 
-4. В **Actions → GitHub Pages** дождитесь успешного запуска. При необходимости выберите **Run workflow** для ветки `main`. Конфигурация в [pages.yml](.github/workflows/pages.yml) запускает проверки и публикует только содержимое `dist`. [Справка GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
-5. Откройте URL из результата deployment, обычно `https://OWNER.github.io/JapCross/`. Проверьте его на телефоне в приватной вкладке. Только после этого используйте постоянный адрес для QR-кода.
+    npm run publish:pages
+
+Команда проверяет код, собирает игру и отправляет только содержимое dist в существующую ветку gh-pages. Рабочая ветка не меняется. [Статус публикации](https://github.com/KrashheR/JapCross/actions/workflows/pages/pages-build-deployment).
 
 ## Cloudflare Pages
 
