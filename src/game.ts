@@ -70,7 +70,7 @@ export const useGame = create<Game>()(
       },
     }),
     {
-      name: "bonus-gift-v1",
+      name: "bonus-gift-v2",
       storage: browserStorage<Game>(),
       merge: (saved, initial) => {
         const state = saved as Game | undefined;
