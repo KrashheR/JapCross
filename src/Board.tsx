@@ -12,7 +12,7 @@ import {
   Plus,
   Minimize,
 } from "lucide-react";
-import { useGame, clues, size, axes, hintFor } from "./game";
+import { answer, useGame, clues, size, axes, hintFor } from "./game";
 import { useTouch } from "./touch";
 import { lineStatus, type Cell } from "./engine";
 import { useMemo } from "react";
@@ -115,9 +115,10 @@ function Numbers({
   );
 }
 
-export function Board() {
+const solvedBoard = answer.map((v) => (v === 1 ? 1 : 0));
+export function Board({ preview = false }: { preview?: boolean }) {
   const game = useGame(),
-    { board } = game;
+    board = preview ? solvedBoard : game.board;
   const [help, setHelp] = useState(false);
   const [tool, setTool] = useState<Cell | 2>(1);
   const [focus, setFocus] = useState(-1);
@@ -178,18 +179,18 @@ export function Board() {
   const states = useMemo(
     () =>
       axes.map((ids, k) =>
-        game.done
+        game.done || preview
           ? "complete"
           : lineStatus(
               ids.map((i) => board[i]),
               clues[k],
             ),
       ),
-    [board, game.done],
+    [board, game.done, preview],
   );
   const solved = states.filter((s) => s === "complete").length;
   return (
-    <main className="game flex flex-col mx-auto">
+    <main inert={preview} className="game flex flex-col mx-auto">
       <header className="flex items-center justify-between">
         <h1>Японский кроссворд</h1>
         <button aria-label="Как играть" onClick={() => setHelp(true)}>

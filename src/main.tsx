@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ArrowRight, Heart, RotateCcw } from "lucide-react";
@@ -44,7 +44,7 @@ function Welcome({ start }: { start: () => void }) {
       <div className="ornament" aria-hidden>
         <i />✦<i />
       </div>
-      <p>Кое-что, что тебе предстоит разгадать</p>
+      <p>Малыш, покажи свой скилл</p>
       <button className="primary" onClick={start}>
         {past.length ? "Продолжить" : "Начать"}
         <ArrowRight size={21} strokeWidth={1.6} />
@@ -132,31 +132,39 @@ function Victory({ instant }: { instant: boolean }) {
   );
 }
 const finished = useGame.getState().done;
-function App() {
+function App({ preview = false }: { preview?: boolean }) {
   const [started, start] = useState(false);
-  const done = useGame((s) => s.done),
+  const [reveal, setReveal] = useState(false);
+  useEffect(() => {
+    if (!preview) return;
+    const timer = window.setTimeout(() => setReveal(true), 1100);
+    return () => window.clearTimeout(timer);
+  }, [preview]);
+  const savedDone = useGame((s) => s.done),
+    done = preview ? reveal : savedDone,
+    playing = preview || started,
     reduce = useReducedMotion();
   return (
-    <div className={"scene " + (done ? "rose" : started ? "playing" : "")}>
+    <div className={"scene " + (done ? "rose" : playing ? "playing" : "")}>
       <AnimatePresence mode="wait">
         <motion.div
           className="stage"
-          key={done ? "end" : started ? "game" : "intro"}
+          key={done ? "end" : playing ? "game" : "intro"}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{
             opacity: 0,
             transition: {
               duration: reduce ? 0 : 0.38,
-              delay: started && !reduce ? 0.4 : 0,
+              delay: playing && !reduce ? 0.4 : 0,
             },
           }}
           transition={{ duration: reduce ? 0 : 0.32 }}
         >
           {done ? (
-            <Victory instant={finished} />
-          ) : started ? (
-            <Board />
+            <Victory instant={!preview && finished} />
+          ) : playing ? (
+            <Board preview={preview} />
           ) : (
             <Welcome start={() => start(true)} />
           )}
@@ -165,4 +173,35 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+function Development() {
+  const [run, setRun] = useState(0);
+  useEffect(() => {
+    function keydown(event: KeyboardEvent) {
+      if (event.repeat) return;
+      if (event.code === "Escape") setRun(0);
+      if (
+        event.code === "KeyV" &&
+        event.shiftKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey
+      ) {
+        event.preventDefault();
+        setRun((n) => n + 1);
+      }
+    }
+    window.addEventListener("keydown", keydown);
+    return () => window.removeEventListener("keydown", keydown);
+  }, []);
+  return (
+    <>
+      <div hidden={!!run}>
+        <App />
+      </div>
+      {run > 0 && <App key={run} preview />}
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(
+  import.meta.env.DEV ? <Development /> : <App />,
+);
