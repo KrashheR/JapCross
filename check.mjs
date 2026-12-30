@@ -1,7 +1,7 @@
 import { chromium, webkit } from "playwright";
 import { readFileSync, mkdirSync } from "node:fs";
 import assert from "node:assert/strict";
-const data = JSON.parse(readFileSync("src/puzzle.json", "utf8"));
+const data = JSON.parse(readFileSync("src/fire.json", "utf8"));
 mkdirSync("test-results", { recursive: true });
 const b = await (process.env.SAFARI ? webkit : chromium).launch();
 try {
@@ -32,11 +32,11 @@ try {
       );
     await page.waitForTimeout(550);
     assert(await fit());
-    await btn("Начать").tap();
+    await btn("Страстный").tap();
     await page.waitForTimeout(800);
     const cell = (i) => page.locator(".cell").nth(i);
     assert(await fit());
-    const last = await cell(675).boundingBox();
+    const last = await cell(360).boundingBox();
     const progress = () =>
       page.getByRole("progressbar").getAttribute("aria-valuenow");
     assert.equal(await progress(), "0");
@@ -44,28 +44,34 @@ try {
     assert.equal(await progress(), "0");
     await btn("Отменить").tap();
     await btn("Крестик").tap();
-    const first = await cell(7 * 26).boundingBox();
+    const first = await cell(0).boundingBox();
     await page.mouse.move(first.x + 4, first.y + 4);
     await page.mouse.down();
-    await page.mouse.move(first.x + first.width * 25.5, first.y + 4);
+    await page.mouse.move(first.x + 4, first.y + first.height * 18.5);
     await page.mouse.up();
     assert.equal(await progress(), "1");
     await btn("Отменить").tap();
     assert.equal(await progress(), "0");
     await btn("Закрасить").tap();
-    await cell(7 * 26).tap();
+    await cell(0).tap();
     assert.equal(await page.locator(".conflict").count(), 1);
     await btn("Отменить").tap();
     assert.equal(await page.locator(".conflict").count(), 0);
     assert(last.x + last.width <= width && last.y + last.height <= height);
     await btn("Увеличить").tap();
+    const viewport = page.locator(".viewport");
+    while (
+      (await viewport.evaluate((el) => el.scrollWidth <= el.clientWidth)) &&
+      (await btn("Увеличить").isEnabled())
+    )
+      await btn("Увеличить").tap();
     await page.waitForTimeout(150);
     assert((await cell(0).boundingBox()).width >= 25.9);
     await page.screenshot({ path: "test-results/zoom-" + width + ".png" });
-    await cell(13 * 26 + 13).tap();
+    await cell(9 * 19 + 9).tap();
     assert.equal(await page.locator(".ink").count(), 1);
     await btn("Отменить").tap();
-    const middle = await cell(13 * 26 + 13).boundingBox();
+    const middle = await cell(9 * 19 + 9).boundingBox();
     const edge = await page.locator(".left").boundingBox();
     await page.mouse.move(middle.x + 12, middle.y + 12);
     await page.mouse.down();
@@ -81,7 +87,7 @@ try {
     await page.mouse.move(edge.x + 100, middle.y);
     await page.mouse.up();
     assert.equal(await page.locator(".ink").count(), 0);
-    assert((await cell(13 * 26 + 13).boundingBox()).x > middle.x);
+    assert((await cell(9 * 19 + 9).boundingBox()).x > middle.x);
     assert(await fit());
     await btn("Всё поле").tap();
     await page.waitForTimeout(250);
@@ -113,7 +119,7 @@ try {
     await btn("Повторить").tap();
     assert.equal(await page.locator(".cross").count(), 5);
     await page.reload();
-    await btn("Продолжить").tap();
+    await btn("Страстный").tap();
     await page.waitForTimeout(800);
     assert.equal(await page.locator(".cross").count(), 5);
     await btn("Как играть").tap();
@@ -144,17 +150,20 @@ try {
         }
         sample();
       });
-      for (const [y, row] of data.entries()) {
-        for (const group of row.matchAll(/#+/g)) {
-          const box = await cell(y * 26 + group.index).boundingBox();
-          const x = box.x + box.width / 2,
-            h = box.y + box.height / 2;
-          await page.mouse.move(x, h);
-          await page.mouse.down();
-          await page.mouse.move(x + (group[0].length - 1) * box.width, h);
-          await page.mouse.up();
+      async function solve(rows) {
+        for (const [y, row] of rows.entries()) {
+          for (const group of row.matchAll(/#+/g)) {
+            const box = await cell(y * rows.length + group.index).boundingBox();
+            const x = box.x + box.width / 2,
+              h = box.y + box.height / 2;
+            await page.mouse.move(x, h);
+            await page.mouse.down();
+            await page.mouse.move(x + (group[0].length - 1) * box.width, h);
+            await page.mouse.up();
+          }
         }
       }
+      await solve(data);
       await page.waitForSelector(".final", { timeout: 3000 });
       await page.waitForTimeout(4800);
       assert.deepEqual(await page.evaluate(() => window.layoutErrors), []);
@@ -162,7 +171,18 @@ try {
       await btn("Открыть ещё раз").tap();
       await page.waitForSelector(".pixels");
       await page.reload();
-      await page.waitForSelector(".final");
+      await btn("Страстный").tap();
+      await page.waitForSelector(".final.hot");
+      await btn("К выбору").tap();
+      await btn("Нежный").tap();
+      await page.waitForSelector(".cell");
+      assert.equal(await progress(), "0");
+      await page.waitForTimeout(450);
+      const cats = JSON.parse(readFileSync("src/cats.json", "utf8"));
+      await solve(cats);
+      await page.waitForSelector(".final.sweet", { timeout: 3000 });
+      await page.waitForTimeout(4200);
+      await page.screenshot({ path: "test-results/sweet.png" });
     }
     assert.deepEqual(errors, []);
     console.log(width, "OK");

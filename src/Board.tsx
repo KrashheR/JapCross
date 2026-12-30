@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import {
+  ArrowLeft,
   Undo2,
   Redo2,
   Hand,
@@ -12,7 +13,7 @@ import {
   Plus,
   Minimize,
 } from "lucide-react";
-import { answer, useGame, clues, size, axes, hintFor } from "./game";
+import type { Puzzle } from "./game";
 import { useTouch } from "./touch";
 import { lineStatus, type Cell } from "./engine";
 import { useMemo } from "react";
@@ -71,11 +72,13 @@ function Help({ close }: { close: () => void }) {
   );
 }
 function Numbers({
+  puzzle: { axes, clues },
   k,
   board,
   active,
   status,
 }: {
+  puzzle: Puzzle;
   status: ReturnType<typeof lineStatus>;
   k: number;
   board: Cell[];
@@ -115,10 +118,20 @@ function Numbers({
   );
 }
 
-const solvedBoard = answer.map((v) => (v === 1 ? 1 : 0));
-export function Board({ preview = false }: { preview?: boolean }) {
+export function Board({
+  preview = false,
+  puzzle,
+  back,
+  emoji,
+}: {
+  preview?: boolean;
+  puzzle: Puzzle;
+  back: () => void;
+  emoji: React.ReactNode;
+}) {
+  const { size, axes, clues, hintFor, useGame, answer } = puzzle;
   const game = useGame(),
-    board = preview ? solvedBoard : game.board;
+    board = preview ? answer.map((v) => (v === 1 ? 1 : 0)) : game.board;
   const [help, setHelp] = useState(false);
   const [tool, setTool] = useState<Cell | 2>(1);
   const [focus, setFocus] = useState(-1);
@@ -127,13 +140,13 @@ export function Board({ preview = false }: { preview?: boolean }) {
   const [fit, setFit] = useState(10);
   const [level, setLevel] = useState(0);
   const step = Math.max(level, fit);
-  const left = Math.min(144, step * 9),
-    top = Math.min(112, step * 7);
+  const left = Math.min(90, step * 5),
+    top = Math.min(72, step * 4);
   useLayoutEffect(() => {
     const el = box.current!;
     const watch = new ResizeObserver(() =>
       setFit(
-        Math.min(el.clientWidth / (size + 9), el.clientHeight / (size + 7)),
+        Math.min(el.clientWidth / (size + 5), el.clientHeight / (size + 4)),
       ),
     );
     watch.observe(el);
@@ -156,14 +169,14 @@ export function Board({ preview = false }: { preview?: boolean }) {
       after.left -
         bounds.left +
         x * scale -
-        (p?.x ?? (el.clientWidth + Math.min(144, scale * 9)) / 2),
+        (p?.x ?? (el.clientWidth + Math.min(90, scale * 5)) / 2),
       after.top -
         bounds.top +
         y * scale -
-        (p?.y ?? (el.clientHeight + Math.min(112, scale * 7)) / 2),
+        (p?.y ?? (el.clientHeight + Math.min(72, scale * 4)) / 2),
     );
   }
-  const { stroke, grid, events } = useTouch(tool, step, zoom);
+  const { stroke, grid, events } = useTouch(puzzle, tool, step, zoom);
   const last = stroke.ids.at(-1) ?? focus;
   function hint() {
     const { id, value, error } = hintFor(board);
@@ -192,7 +205,10 @@ export function Board({ preview = false }: { preview?: boolean }) {
   return (
     <main inert={preview} className="game flex flex-col mx-auto">
       <header className="flex items-center justify-between">
-        <h1>Японский кроссворд</h1>
+        <button aria-label="К выбору" onClick={back}>
+          <ArrowLeft />
+        </button>
+        <h1 className="flex">{emoji}</h1>
         <button aria-label="Как играть" onClick={() => setHelp(true)}>
           <CircleHelp />
         </button>
@@ -237,7 +253,7 @@ export function Board({ preview = false }: { preview?: boolean }) {
         <button
           aria-label="Уменьшить"
           disabled={step <= fit}
-          onClick={() => zoom(step <= 26 ? fit : Math.max(26, step - 8))}
+          onClick={() => zoom(step <= 32 ? fit : Math.max(32, step - 8))}
         >
           <Minus />
         </button>
@@ -247,7 +263,7 @@ export function Board({ preview = false }: { preview?: boolean }) {
         <button
           aria-label="Увеличить"
           disabled={step >= 42}
-          onClick={() => zoom(step < 26 ? 26 : step + 8)}
+          onClick={() => zoom(step < 32 ? 32 : step + 8)}
         >
           <Plus />
         </button>
@@ -268,7 +284,7 @@ export function Board({ preview = false }: { preview?: boolean }) {
             "--l": left + "px",
             "--t": top + "px",
             "--n": size,
-            "--f": Math.min(14, step * 0.84) + "px",
+            "--f": Math.min(14, step * 0.77) + "px",
           } as CSSProperties
         }
       >
@@ -285,6 +301,7 @@ export function Board({ preview = false }: { preview?: boolean }) {
             </div>
             {axes.slice(size).map((_, i) => (
               <Numbers
+                puzzle={puzzle}
                 key={i}
                 k={size + i}
                 status={states[size + i]}
@@ -297,6 +314,7 @@ export function Board({ preview = false }: { preview?: boolean }) {
             <div className="left">
               {axes.slice(0, size).map((_, i) => (
                 <Numbers
+                  puzzle={puzzle}
                   key={i}
                   k={i}
                   status={states[i]}

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { ArrowRight, Heart, RotateCcw } from "lucide-react";
-import { answer, size, useGame } from "./game";
+import { ArrowLeft, Heart, RotateCcw } from "lucide-react";
+import { puzzles } from "./game";
 import { Board } from "./Board";
 import "@fontsource/cormorant-garamond/latin-600.css";
 import "@fontsource/cormorant-garamond/cyrillic-600.css";
@@ -30,8 +30,84 @@ function Frame() {
     </div>
   );
 }
-function Welcome({ start }: { start: () => void }) {
-  const past = useGame((s) => s.past);
+const cards = {
+  sweet: {
+    emoji: <img src="./1f970.png" alt="🥰" className="emoji" />,
+    label: "Нежный",
+    title: "Я хочу с тобой…",
+    phrases: [
+      "Гулять до утра",
+      "На море",
+      "В горы",
+      "В палатку",
+      "В музеи",
+      "Засыпать в обнимку",
+      "Целоваться",
+      "Разговаривать до утра",
+      "На концерт",
+      "Смотреть наши любимые сериалы",
+      "В бильярд",
+      "Рисовать",
+      "Играть в настолки",
+      "Играть в плойку",
+      "Смотреть тиктоки",
+      "Встречать рассветы",
+      "Провожать закаты",
+      "Танцевать на кухне",
+      "Готовить пиццу",
+      "Путешествовать без плана",
+      "Смотреть на звёзды",
+      "Валяться весь день в кровати",
+      "Фоткаться в фотобудке",
+      "Петь династию в машине",
+      "Состариться",
+    ],
+  },
+  hot: {
+    emoji: <img src="./1f608.png" alt="😈" className="emoji" />,
+    label: "Страстный",
+    title: "Я тебя хочу",
+    phrases: [
+      "Стоя",
+      "Сверху",
+      "Снизу",
+      "Без презерватива",
+      "Раком",
+      "В машине",
+      "На моём лице",
+      "В наручниках",
+      "Грубо",
+      "Мягко",
+      "До утра",
+      "В палатке",
+      "В ванной",
+      "В душе",
+      "С завязанными глазами",
+      "Ещё раз",
+      "И ещё раз",
+      "При свечах",
+      "Перед зеркалом",
+      "На кухне",
+      "На диване",
+      "С завязанными руками",
+      "Когда ты командуешь",
+      "Когда командую я",
+      "Вместо завтрака",
+    ],
+  },
+};
+type Mood = keyof typeof cards;
+function Choice({ mood, start }: { mood: Mood; start: () => void }) {
+  const { done, past } = puzzles[mood].useGame();
+  const { label, emoji } = cards[mood];
+  return (
+    <button className={mood} onClick={start} aria-label={label}>
+      <span>{emoji}</span>
+      {done ? "Открыть снова" : past.length ? "Продолжить" : null}
+    </button>
+  );
+}
+function Welcome({ start }: { start: (m: Mood) => void }) {
   return (
     <main className="paper welcome">
       <Frame />
@@ -40,26 +116,67 @@ function Welcome({ start }: { start: () => void }) {
         alt="Бирюзовый чайник и запечатанный конверт"
         fetchPriority="high"
       />
-      <h1>Bonus Gift</h1>
+      <h1>Моей Наташе</h1>
       <div className="ornament" aria-hidden>
         <i />✦<i />
       </div>
-      <p>Малыш, покажи свой скилл</p>
-      <button className="primary" onClick={start}>
-        {past.length ? "Продолжить" : "Начать"}
-        <ArrowRight size={21} strokeWidth={1.6} />
-      </button>
+      <p>
+        Малыш, я загадал два желания.
+        <br />С какого начнём?
+      </p>
+      <div className="choices">
+        {(["sweet", "hot"] as const).map((m) => (
+          <Choice key={m} mood={m} start={() => start(m)} />
+        ))}
+      </div>
     </main>
   );
 }
-function Victory({ instant }: { instant: boolean }) {
+function Wishes({ mood, instant }: { mood: Mood; instant: boolean }) {
+  const [phrases] = useState(() => {
+    const list = [...cards[mood].phrases];
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  });
+  return (
+    <div className="wishes">
+      {phrases.map((phrase, i) => (
+        <span
+          key={phrase}
+          style={{
+            animationDelay:
+              Math.floor(i / 5) * 6 +
+              (i % 5) * 0.17 +
+              (instant ? 0 : 2.6) +
+              "s",
+          }}
+        >
+          {phrase}
+        </span>
+      ))}
+    </div>
+  );
+}
+function Victory({
+  instant,
+  mood,
+  back,
+}: {
+  instant: boolean;
+  mood: Mood;
+  back: () => void;
+}) {
+  const { answer, size } = puzzles[mood];
   const [play, setPlay] = useState(0);
   const skip = useReducedMotion() || (!play && instant);
   return (
     <motion.main
-      className="paper final"
+      className={"paper final " + mood}
       initial={{ backgroundColor: "#fffaf2" }}
-      animate={{ backgroundColor: "#fff4ef" }}
+      animate={{ backgroundColor: mood === "hot" ? "#421729" : "#fff4ef" }}
       transition={{ duration: skip ? 0 : 3 }}
     >
       <Frame />
@@ -109,40 +226,60 @@ function Victory({ instant }: { instant: boolean }) {
               </motion.div>
             ))}
           </div>
-          <h1>Я тебя люблю.</h1>
-          <motion.p
-            initial={skip ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 3.15, duration: 1.1 }}
-          >
-            и мне очень нравится каждый день узнавать тебя все больше
-          </motion.p>
+          <h1>{cards[mood].title}</h1>
         </motion.div>
-        <motion.button
+        <motion.div
+          className="cloud"
           initial={skip ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 4, duration: 0.5 }}
-          onClick={() => setPlay(play + 1)}
+          transition={{ delay: 2.7, duration: 1 }}
         >
-          <RotateCcw size={15} />
-          Открыть ещё раз
-        </motion.button>
+          <Wishes mood={mood} instant={!!skip} />
+        </motion.div>
+        <motion.div
+          className="final-actions"
+          initial={skip ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 3, duration: 0.5 }}
+        >
+          <button onClick={back}>
+            <ArrowLeft size={16} />К выбору
+          </button>
+          <button onClick={() => setPlay(play + 1)}>
+            <RotateCcw size={15} />
+            Открыть ещё раз
+          </button>
+        </motion.div>
       </div>
     </motion.main>
   );
 }
-const finished = useGame.getState().done;
-function App({ preview = false }: { preview?: boolean }) {
-  const [started, start] = useState(false);
+function App({
+  preview = false,
+  onSelect,
+  onBack,
+}: {
+  preview?: Mood | false;
+  onSelect?: (m: Mood) => void;
+  onBack?: () => void;
+}) {
+  const [selected, select] = useState<Mood | null>(null);
+  const [instant, setInstant] = useState(false);
+  const mood = preview || selected || "sweet";
+  const puzzle = puzzles[mood];
+  const back = () => {
+    select(null);
+    onBack?.();
+  };
   const [reveal, setReveal] = useState(false);
   useEffect(() => {
     if (!preview) return;
     const timer = window.setTimeout(() => setReveal(true), 1100);
     return () => window.clearTimeout(timer);
   }, [preview]);
-  const savedDone = useGame((s) => s.done),
-    done = preview ? reveal : savedDone,
-    playing = preview || started,
+  const savedDone = puzzle.useGame((s) => s.done),
+    done = preview ? reveal : !!selected && savedDone,
+    playing = preview || !!selected,
     reduce = useReducedMotion();
   return (
     <div className={"scene " + (done ? "rose" : playing ? "playing" : "")}>
@@ -162,11 +299,22 @@ function App({ preview = false }: { preview?: boolean }) {
           transition={{ duration: reduce ? 0 : 0.32 }}
         >
           {done ? (
-            <Victory instant={!preview && finished} />
+            <Victory mood={mood} back={back} instant={!preview && instant} />
           ) : playing ? (
-            <Board preview={preview} />
+            <Board
+              puzzle={puzzle}
+              emoji={cards[mood].emoji}
+              back={back}
+              preview={!!preview}
+            />
           ) : (
-            <Welcome start={() => start(true)} />
+            <Welcome
+              start={(m) => {
+                setInstant(puzzles[m].useGame.getState().done);
+                select(m);
+                onSelect?.(m);
+              }}
+            />
           )}
         </motion.div>
       </AnimatePresence>
@@ -174,6 +322,7 @@ function App({ preview = false }: { preview?: boolean }) {
   );
 }
 function Development() {
+  const [mood, setMood] = useState<Mood>("sweet");
   const [run, setRun] = useState(0);
   useEffect(() => {
     function keydown(event: KeyboardEvent) {
@@ -196,9 +345,9 @@ function Development() {
   return (
     <>
       <div hidden={!!run}>
-        <App />
+        <App onSelect={setMood} />
       </div>
-      {run > 0 && <App key={run} preview />}
+      {run > 0 && <App key={run} preview={mood} onBack={() => setRun(0)} />}
     </>
   );
 }

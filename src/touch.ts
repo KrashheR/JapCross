@@ -1,10 +1,11 @@
 import { useRef, useState, type PointerEvent } from "react";
-import { size, useGame } from "./game";
+import type { Puzzle } from "./game";
 import type { Cell } from "./engine";
 
 type Point = { x: number; y: number };
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 export function useTouch(
+  { size, useGame }: Puzzle,
   tool: Cell | 2,
   step: number,
   zoom: (scale: number, p: Point, from: Point) => void,
