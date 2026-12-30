@@ -203,6 +203,7 @@ function Victory({
           </motion.div>
         )}
         <motion.div
+          className="message"
           initial={skip ? false : { opacity: 0, scale: 0.82 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 2.12, duration: 1.22 }}

@@ -213,7 +213,7 @@ export function Board({
           <CircleHelp />
         </button>
       </header>
-      <div className="flex gap-3 items-center text-sm">
+      <div className="progress flex gap-3 items-center text-sm">
         <span>
           {size} × {size}
         </span>
@@ -246,9 +246,9 @@ export function Board({
         >
           <Redo2 />
         </button>
-        <button onClick={hint}>
+        <button aria-label="Подсказка" onClick={hint}>
           <Lightbulb size={19} />
-          Подсказка
+          <span>Подсказка</span>
         </button>
         <button
           aria-label="Уменьшить"

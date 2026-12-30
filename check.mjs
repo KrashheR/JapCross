@@ -124,6 +124,39 @@ try {
     assert.equal(await page.locator(".cross").count(), 5);
     await btn("Как играть").tap();
     await btn("Понятно").tap();
+    if (width < height) {
+      await page.setViewportSize({ width: height, height: width });
+      await page.waitForTimeout(350);
+      assert(await fit());
+      assert.equal(await page.locator(".cross").count(), 5);
+      const end = await cell(360).boundingBox();
+      assert(end.y + end.height <= width + 1);
+      for (const button of await page.locator(".game button:visible").all()) {
+        const r = await button.boundingBox();
+        assert(
+          r.y >= 0 &&
+            r.y + r.height <= width + 1 &&
+            r.x >= 0 &&
+            r.x + r.width <= height + 1,
+        );
+      }
+      await page.screenshot({
+        path: "test-results/landscape-" + height + ".png",
+      });
+      await btn("Увеличить").tap();
+      assert((await cell(180).boundingBox()).width >= 31.9);
+      await btn("Крестик").tap();
+      await cell(180).tap();
+      assert.equal(await page.locator(".cross").count(), 6);
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(350);
+      assert(await fit());
+      assert.equal(await page.locator(".cross").count(), 6);
+      await btn("Отменить").tap();
+      await btn("Всё поле").tap();
+      await btn("Закрасить").tap();
+      await page.waitForTimeout(250);
+    }
     if (width === 390) {
       await btn("Подсказка").tap();
       await btn("Отменить").tap();
