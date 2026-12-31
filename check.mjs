@@ -198,14 +198,33 @@ try {
       }
       await solve(data);
       await page.waitForSelector(".final", { timeout: 3000 });
+      const wishes = page.locator(".wishes span");
+      async function checkBatch() {
+        const batch = await wishes.evaluateAll((items) =>
+          items.map((item) => {
+            const style = getComputedStyle(item);
+            return [item.textContent, Number(style.opacity)];
+          }),
+        );
+        assert.equal(batch.length, 5);
+        assert(batch.every(([, opacity]) => opacity > 0 && opacity < 1));
+        return batch.map(([text]) => text);
+      }
       await page.waitForTimeout(4800);
+      const firstBatch = await checkBatch();
+      await page.waitForTimeout(6000);
+      assert.equal(new Set([...firstBatch, ...(await checkBatch())]).size, 10);
       assert.deepEqual(await page.evaluate(() => window.layoutErrors), []);
       await page.screenshot({ path: "test-results/final.png" });
       await btn("Открыть ещё раз").tap();
       await page.waitForSelector(".pixels");
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.reload();
       await btn("Страстный").tap();
       await page.waitForSelector(".final.hot");
+      await page.waitForTimeout(2000);
+      await checkBatch();
+      assert.equal(await page.locator(".pixels").count(), 0);
       await btn("К выбору").tap();
       await btn("Нежный").tap();
       await page.waitForSelector(".cell");
@@ -215,6 +234,7 @@ try {
       await solve(cats);
       await page.waitForSelector(".final.sweet", { timeout: 3000 });
       await page.waitForTimeout(4200);
+      await checkBatch();
       await page.screenshot({ path: "test-results/sweet.png" });
     }
     assert.deepEqual(errors, []);

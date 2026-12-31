@@ -481,7 +481,7 @@ dialog .primary {
     cursive;
 }
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.wishes span),
   :before,
   :after {
     animation: none !important;
@@ -619,7 +619,8 @@ dialog .primary {
   right: 9%;
   font: 600 clamp(20px, 5.8vw, 29px)/1.1 var(--serif);
   text-wrap: balance;
-  animation: float 30s ease-in-out infinite both;
+  /* The last of five staggered fades ends just before the 6s switch. */
+  animation: wish 5.3s ease-in-out both;
 }
 .wishes span:nth-child(5n + 1) {
   top: 8%;
@@ -645,37 +646,24 @@ dialog .primary {
   top: 75%;
   rotate: -4deg;
 }
-@keyframes float {
+@keyframes wish {
   0% {
     opacity: 0;
-    transform: translate(-10px, 10px);
-  }
-  3.6%,
-  15.6% {
-    opacity: 0.88;
+    transform: var(--wish-start, translate(-10px, 10px));
   }
   20%,
+  80% {
+    opacity: 0.88;
+  }
   100% {
     opacity: 0;
-    transform: translate(10px, -10px);
+    transform: var(--wish-end, translate(10px, -10px));
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cloud,
   .wishes {
-    position: static;
-  }
-  .wishes {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px 12px;
-    margin: 14px 0 46px;
-  }
-  .wishes span:nth-child(n) {
-    position: static;
-    rotate: none;
-    font-size: 18px;
+    --wish-start: none;
+    --wish-end: none;
   }
 }
 @media (max-height: 720px) {
@@ -688,7 +676,7 @@ dialog .primary {
   }
 }
 
-@media (max-height: 710px) and (prefers-reduced-motion: no-preference) {
+@media (max-height: 710px) {
   .wishes span:nth-child(n) {
     font-size: clamp(17px, 2.85dvh, 20px);
     left: 12%;
@@ -837,7 +825,7 @@ dialog .primary {
     bottom: 7%;
   }
 }
-@media (orientation: landscape) and (max-height: 540px) and (prefers-reduced-motion: no-preference) {
+@media (orientation: landscape) and (max-height: 540px) {
   .reveal {
     grid-template-columns: 48% 52%;
   }
@@ -876,12 +864,6 @@ dialog .primary {
   }
   .wishes span:nth-child(5n + 5) {
     top: 90%;
-  }
-}
-@media (orientation: landscape) and (max-height: 540px) and (prefers-reduced-motion: reduce) {
-  .final {
-    height: auto;
-    min-height: 100%;
   }
 }
 

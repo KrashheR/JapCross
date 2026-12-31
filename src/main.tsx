@@ -132,6 +132,7 @@ function Welcome({ start }: { start: (m: Mood) => void }) {
     </main>
   );
 }
+const batchSize = 5;
 function Wishes({ mood, instant }: { mood: Mood; instant: boolean }) {
   const [phrases] = useState(() => {
     const list = [...cards[mood].phrases];
@@ -141,19 +142,20 @@ function Wishes({ mood, instant }: { mood: Mood; instant: boolean }) {
     }
     return list;
   });
+  const [start, setStart] = useState(instant ? 0 : -1);
+  useEffect(() => {
+    const next = start < 0 ? 0 : start + batchSize;
+    const timer = window.setTimeout(
+      () => setStart(next < phrases.length ? next : 0),
+      start < 0 ? 2600 : 6000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [start, phrases.length]);
+  if (start < 0) return null;
   return (
     <div className="wishes">
-      {phrases.map((phrase, i) => (
-        <span
-          key={phrase}
-          style={{
-            animationDelay:
-              Math.floor(i / 5) * 6 +
-              (i % 5) * 0.17 +
-              (instant ? 0 : 2.6) +
-              "s",
-          }}
-        >
+      {phrases.slice(start, start + batchSize).map((phrase, i) => (
+        <span key={phrase} style={{ animationDelay: i * 0.17 + "s" }}>
           {phrase}
         </span>
       ))}
